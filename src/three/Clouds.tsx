@@ -253,5 +253,5 @@ export function Clouds() {
     u.uCloudCover.value = a.cloudCover
   })
 
-  return <instancedMesh ref={ref} args={[geometry, material, puffs.length]} frustumCulled={false} renderOrder={2} />
+  return <instancedMesh ref={ref} args={[geometry, material, puffs.length]} frustumCulled={false} renderOrder={-1} />
 }

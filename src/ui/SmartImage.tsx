@@ -31,6 +31,7 @@ export function SmartImage({ src, alt, label, className = '', ...rest }: SmartIm
           alt={alt}
           loading="lazy"
           decoding="async"
+          fetchPriority="low"
           draggable={false}
           onLoad={() => setState('loaded')}
           onError={() => setState('error')}

@@ -19,7 +19,8 @@ import { OCEAN } from '../config/scene'
 import { SimplexNoise } from 'three/examples/jsm/math/SimplexNoise.js'
 import { mulberry32, smoothstep } from '../lib/math'
 import { OCEAN_FRAGMENT, OCEAN_VERTEX } from './oceanShader'
-import { getSlabFootprints, islandHasBeach, shoreDistance, tailDistance, terrainHeight } from './proceduralIsland'
+import { footprintDistance, getSlabFootprints, hasIslandFootprint, islandHasBeach, shoreDistance, tailDistance, terrainHeight } from './proceduralIsland'
+import { withReflectionSwap } from './reflectionSwap'
 import { useExplorerStore } from '../store/useExplorerStore'
 import { sampleAtmosphere } from './atmosphere.ts'
 
@@ -69,13 +70,18 @@ export function Ocean() {
     // Water.js reflects mirrorCamera.up, which flips mirrorCamera's local +X axis.
     // When CameraRig uses camera.setViewOffset (asymmetric horizontal frustum, elements[8] != 0),
     // negate elements[8] while Water builds mirrorCamera so the reflection frustum matches the view.
+    // Also swap out SparkRenderer for the aligned vertex-colored proxy during the reflection pass
+    // so planar reflections stay crisp and fast without double-sorting hundreds of thousands of splats.
     const origBeforeRender = w.onBeforeRender.bind(w)
     w.onBeforeRender = (renderer, scene, camera, geometry, material, group) => {
       const proj = camera.projectionMatrix.elements
       const m20 = proj[8]
       proj[8] = -m20
-      origBeforeRender(renderer, scene, camera, geometry, material, group)
-      proj[8] = m20
+      try {
+        withReflectionSwap(() => origBeforeRender(renderer, scene, camera, geometry, material, group))
+      } finally {
+        proj[8] = m20
+      }
     }
     return w
     // `normals` and `seabed` are swapped in place below; only quality should rebuild the reflector.
@@ -156,20 +162,30 @@ function createSeabedTexture() {
       }))
     : []
   const data = new Uint8Array(n * n * 4)
+  const useFootprint = hasIslandFootprint()
   for (let py = 0; py < n; py++) {
     for (let px = 0; px < n; px++) {
       // row 0 = the -Z (north) edge, i.e. v = 0
       const x = centre[0] - S / 2 + ((px + 0.5) / n) * S
       const z = centre[1] - S / 2 + ((py + 0.5) / n) * S
       const wobble = reefNoise(x * 0.055, z * 0.055) * 0.42
-      const sd = shoreDistance(x, z)
-      const island = 1 - smoothstep(0.5, 16.5 + wobble * 9.5, sd)
-      const tail = tailDistance(x, z)
+      const sd = useFootprint ? (footprintDistance(x, z) ?? 60) : shoreDistance(x, z)
+      const island = 1 - smoothstep(0.4, 15.5 + wobble * 8.5, sd)
+      const tail = useFootprint ? { d: 99, along: 2 } : tailDistance(x, z)
       const spine = tail.along < 1 ? (1 - smoothstep(1.2, 10.5 + wobble * 6.5, tail.d)) * (1 - smoothstep(0.82, 1, tail.along)) : 0
       const reef = Math.max(island, spine)
-      // With the beach dressing the bed follows its terrain; around a bare model
-      // it shelves gently from the waterline to the reef flat.
-      const shelf = beach ? Math.max(0, -terrainHeight(x, z)) : sd <= 0 ? 0 : Math.min(3.2, 0.12 + sd * 0.32 + reefNoise(x * 0.3, z * 0.3) * 0.25)
+      // With the beach dressing the bed follows its terrain; with the 3D splat
+      // footprint, water stays genuinely wet (>0.12m) right up to the real shore
+      // so surf foam hugs the coastline without painting opaque sand over open sea.
+      const shelf = beach
+        ? Math.max(0, -terrainHeight(x, z))
+        : useFootprint
+          ? sd <= 0.1
+            ? 0.14
+            : Math.min(3.8, 0.18 + sd * 0.34 + reefNoise(x * 0.3, z * 0.3) * 0.2)
+          : sd <= 0
+            ? 0
+            : Math.min(3.2, 0.12 + sd * 0.32 + reefNoise(x * 0.3, z * 0.3) * 0.25)
       let depth = Math.min(40, shelf * 0.82 + 34 * Math.pow(1 - reef, 2.05))
       if (footprints.length > 0 && depth < 12) {
         let rockDist = Infinity

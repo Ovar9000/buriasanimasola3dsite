@@ -57,6 +57,45 @@ export function mesaRadius(phi: number) {
 let outline: Float32Array | null = null
 let beach = true
 
+export interface IslandFootprint {
+  minX: number
+  minZ: number
+  step: number
+  nx: number
+  nz: number
+  /** Non-negative 2D distance (world units) to the nearest above-water island surface (0 = on land). */
+  dist: Float32Array
+}
+
+let footprint: IslandFootprint | null = null
+
+/**
+ * Use an exact 2D distance field of the reconstructed island's above-water
+ * footprint (captures concave bays, curved sand spits, and detached sea stacks).
+ */
+export function setIslandFootprint(fp: IslandFootprint | null) {
+  footprint = fp
+}
+
+export const hasIslandFootprint = () => footprint !== null
+
+/** Bilinearly interpolated 2D shoreline distance from the exact footprint, or `null` if unset. */
+export function footprintDistance(x: number, z: number): number | null {
+  if (!footprint) return null
+  const { minX, minZ, step, nx, nz, dist } = footprint
+  const fx = (x - minX) / step - 0.5
+  const fz = (z - minZ) / step - 0.5
+  if (fx < 0 || fz < 0 || fx >= nx - 1 || fz >= nz - 1) return 60
+  const x0 = Math.floor(fx)
+  const z0 = Math.floor(fz)
+  const tx = fx - x0
+  const tz = fz - z0
+  const i00 = z0 * nx + x0
+  const d0 = dist[i00] * (1 - tx) + dist[i00 + 1] * tx
+  const d1 = dist[i00 + nx] * (1 - tx) + dist[i00 + nx + 1] * tx
+  return d0 * (1 - tz) + d1 * tz
+}
+
 /**
  * Use a measured waterline (radius per equal angle step from -π) or `null`
  * for the procedural mesa. `withBeach` says whether the procedural beach /
@@ -65,6 +104,7 @@ let beach = true
 export function setIslandOutline(samples: Float32Array | null, withBeach = true) {
   outline = samples
   beach = withBeach
+  footprint = null
   dressing = null
   full = null
 }

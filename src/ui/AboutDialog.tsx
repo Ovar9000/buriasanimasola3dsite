@@ -91,8 +91,9 @@ export function AboutDialog() {
             </div>
 
             <p className="mt-5 text-xs leading-relaxed text-white/40">
-              A view-only 3D visualisation for exploration and trip inspiration — not a navigational chart. Always travel with a licensed local
-              boat operator and check sea conditions before crossing.
+              A view-only 3D Gaussian Splatting visualisation reconstructed from real aerial footage of Animasola Island — not a
+              navigational chart. Waypoint photography via Wikimedia Commons (CC BY-SA 4.0). Always travel with a licensed local boat
+              operator and check sea conditions before crossing.
             </p>
           </motion.div>
         </motion.div>
