@@ -9,12 +9,13 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
     target: 'es2022',
-    // The three.js / R3F / post-processing (incl. N8AO) chunk is ~1.6 MB raw, ~520 kB gzip.
-    chunkSizeWarningLimit: 1700,
+    // The @sparkjsdev/spark chunk bundles its inline WASM SPZ decoder & sorter (~2.7 MB raw, ~960 kB gzip).
+    chunkSizeWarningLimit: 2900,
     rollupOptions: {
       output: {
         manualChunks(id: string) {
           if (!id.includes('node_modules')) return undefined
+          if (/[\\/]@sparkjsdev[\\/]/.test(id)) return 'splat'
           if (/[\\/](three|three-stdlib|@react-three|postprocessing|maath|troika-[\w-]+|n8ao)[\\/]/.test(id)) return '3d'
           if (/[\\/](gsap|framer-motion|motion-dom|motion-utils)[\\/]/.test(id)) return 'motion'
           return 'vendor'

@@ -12,10 +12,12 @@ import { Island } from './Island'
 import { Ocean } from './Ocean'
 import { Vegetation } from './Vegetation'
 
+// Gaussian splats are fill-rate bound (every pixel blends many overlapping splats), so pixel
+// count is the biggest lever: 1.5x DPR is visually near-identical to 2x on a hi-DPI screen at ~56% the pixels.
 const DPR: Record<QualityTier, [number, number]> = {
   low: [0.75, 1],
-  medium: [1, 1.5],
-  high: [1, 2],
+  medium: [1, 1.25],
+  high: [1, 1.5],
 }
 
 const TIERS: QualityTier[] = ['low', 'medium', 'high']
@@ -68,12 +70,12 @@ export function Experience() {
       <Ocean />
       <Suspense fallback={null}>
         <Island onReady={setIsland} />
-        <Vegetation island={island} />
+        {!island?.userData.isSplat && <Vegetation island={island} />}
         <SceneReady />
       </Suspense>
       <Hotspots />
       <CameraRig />
-      <Effects />
+      <Effects splat={!!island?.userData.isSplat} />
     </Canvas>
   )
 }

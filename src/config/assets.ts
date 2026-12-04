@@ -8,7 +8,9 @@ const asset = (path: string) => (base.endsWith('/') ? base : `${base}/`) + path
 
 export const ASSETS = {
   model: {
-    island: asset('models/animasola-island.glb'),
+    splat: asset('models/animasola-island.spz'),
+    splatLow: asset('models/animasola-island-low.spz'),
+    proxy: asset('models/animasola-proxy.glb'),
   },
   textures: {
     envDay: asset('textures/env-day.hdr'),

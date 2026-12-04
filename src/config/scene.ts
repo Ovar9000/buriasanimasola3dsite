@@ -32,6 +32,8 @@ export const ISLAND = {
   grassLine: 4.2,
   /** Multiplied into the model's albedo to warm up the rock (white = as exported). */
   tint: '#ffdfb8',
+  /** Render the photorealistic 3D Gaussian Splat of Animasola Island; false = the procedural island. */
+  useSplat: true,
   /** Set true to render the geometrically accurate stratified procedural island instead of the AI scan. */
   useProcedural: false,
 } as const
@@ -44,12 +46,12 @@ export const OCEAN = {
 
 /** Default "home" framing of the whole island. */
 export const OVERVIEW_VIEW = {
-  target: [-1, 3, 6] as Vec3,
-  distance: 60,
+  target: [0, 2.8, 2] as Vec3,
+  distance: 56,
   /** Degrees down from straight overhead. */
-  polar: 75,
-  /** Degrees around Y, 0 = looking from the south (+Z), negative = from the west. */
-  azimuth: -38,
+  polar: 73,
+  /** Degrees around Y, 0 = looking from the south (+Z), positive = from the east/SE iconic cliff & beach face. */
+  azimuth: 48,
   /** At sunset the overview frames the east beach & sign with the golden sun sinking past the island's left horizon. */
   sunsetAzimuth: 56,
 }
